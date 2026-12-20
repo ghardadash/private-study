@@ -2,8 +2,7 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8">
-<title>برنامه مطالعاتی امتحانات دی — پایه هشتم</title>
-<meta name="claude:search" content="برنامه مطالعاتی تعاملی برای امتحانات دی‌ماه پایه هشتم. هر درس یک کارت قابل‌ویرایش دارد: سختی، تسلط، ساعت مطالعه و پیشرفت. کارت‌ها بر اساس نزدیکی امتحان قرمز، زرد یا سبز می‌شوند و اولویت مطالعه خودکار حساب می‌شود. شبیه یک planner یا to-do board. بخش‌های تحلیل برنامه، تازگی درس‌ها، تقویم مطالعه، ثبت نمرهٔ آزمون و نوت تکالیف هم دارد. همچنین جدول اولویت‌بندی با تیک «تمام شد» و برنامه هفتگی روزبه‌روز با پارت‌های مطالعه دارد.">
+<title>برنامه مطالعاتی — دی ۱۴۰۵</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap">
 <style>
@@ -111,14 +110,30 @@ h3{font-size:14px;margin:14px 0 4px}
 #note{width:100%;min-height:150px;resize:vertical;background:var(--input);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:10px;font-family:inherit;font-size:14px}
 .trow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
 .trow select{background:var(--input);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:6px;font-family:inherit}
+.acctop{display:flex;gap:10px;align-items:center;margin:-8px 0 14px}
+.ov{position:fixed;inset:0;background:#0008;display:none;place-items:center;z-index:50;padding:16px}
+.ov.on{display:grid}
+.mod{background:var(--surface);border-radius:20px;padding:20px;width:min(94vw,390px);display:flex;flex-direction:column;gap:10px}
+.mod h3{margin:0;font-size:17px}.mod input{width:100%;padding:9px 12px}
+.mod .r{display:flex;gap:8px;flex-wrap:wrap}.mod .r .btn{flex:1}
+.st-free{--c:var(--accent);--cb:var(--input)}
+@media (prefers-color-scheme:dark){.st-free .chip,.st-free .pill{color:#0b1220}}
+.pdg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.pdg label{font-size:11px;color:var(--muted);display:flex;flex-direction:column;gap:2px}.pdg input{padding:6px}
+.mod select{width:100%;background:var(--input);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px;font-family:inherit}
+.pd{display:inline-flex;gap:4px;flex-wrap:wrap}.pd select{background:var(--input);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:4px;font-family:inherit;font-size:12px}
+input[type=text],textarea,.name,.nm,.fc,.bal span:first-child{unicode-bidi:plaintext}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
 </head>
 <body>
 <div class="wrap">
-  <h1>📚 برنامه مطالعاتی امتحانات دی — پایه هشتم</h1>
-  <p class="sub">هر درس یک بلوک است. سختی و تسلط را انتخاب کنید، ساعت مطالعه را ثبت کنید؛ اولویت و ساعت‌ها خودکار حساب می‌شوند.</p>
+  <h1>📚 برنامه‌ریز مطالعه</h1>
+  <p class="sub">درس‌هایتان را اضافه کنید (تاریخ آزمون اختیاری است)، بعد با «برنامه‌ساز هوشمند» برنامهٔ هفتگی بسازید.</p>
+  <div class="acctop"><button class="btn" id="accbtn">☁ حساب ابری</button><span class="mt" id="accst">ذخیره فقط روی همین دستگاه</span></div>
   <div class="stats" id="stats"></div>
   <h2>🎯 جدول اولویت‌بندی</h2><div class="panel" id="tbl"></div>
+  <div id="arc"></div>
   <h2>🗓️ برنامه هفتگی</h2><div class="panel" id="week"></div>
   <h2>🧩 بلوک دروس</h2>
   <div class="bar" id="bar"></div>
@@ -133,11 +148,43 @@ h3{font-size:14px;margin:14px 0 4px}
   <div class="note">
     ساعت پیشنهادی = (سختی + (۶ − تسلط)) ÷ ۲ — یعنی درس سخت‌تر و ضعیف‌تر وقت بیشتری می‌گیرد؛ اگر عدد دیگری می‌خواهید در «ساعت دلخواه» بنویسید.<br>
     اولویت = نیمی از نیاز درس (سختی و ضعف) + نیمی از فوریت (نزدیکی امتحان). عدد ۱ یعنی اول از همه سراغش برود.<br>
-    سختی اولیهٔ دروس حدسی است؛ لطفاً اصلاح کنید. تغییرات روی همین مرورگر و دستگاه ذخیره می‌شود.
+    درس‌های تمام‌شده یا گذشته خودکار از بلوک‌ها کنار می‌روند (در «پایان‌یافته‌ها» می‌مانند) و پارت‌های انجام‌نشدهٔ روزهای گذشته خودکار پاک می‌شوند؛ برنامه‌ساز هوشمند ساعت‌های عقب‌افتاده را دوباره پخش می‌کند.<br>
+    تغییرات روی همین مرورگر و دستگاه ذخیره می‌شود.
   </div>
 </div>
+<div class="ov" id="ov"><div class="mod">
+  <h3>☁ حساب ابری و همگام‌سازی</h3>
+  <div class="mt" id="accinfo"></div>
+  <div id="accform">
+    <input type="email" id="em" placeholder="ایمیل" autocomplete="email" dir="ltr">
+    <input type="password" id="pw" placeholder="رمز عبور (حداقل ۸ کاراکتر)" autocomplete="current-password" dir="ltr" style="margin-top:8px">
+    <div class="r" style="margin-top:8px"><button class="btn pri" id="bin">ورود</button><button class="btn" id="bup">ساخت حساب</button></div>
+    <div class="r" style="margin-top:8px"><button class="btn" id="bfg">فراموشی رمز عبور</button></div>
+  </div>
+  <div id="accnew" style="display:none"><input type="password" id="pw2" placeholder="رمز عبور جدید" dir="ltr"><div class="r" style="margin-top:8px"><button class="btn pri" id="bpw">ثبت رمز جدید</button></div></div>
+  <div id="accon" style="display:none" class="r"><button class="btn pri" id="bsync">همگام‌سازی همین حالا</button><button class="btn" id="bout">خروج</button></div>
+  <div class="mt" id="accmsg"></div>
+  <button class="btn" id="bclose">بستن</button>
+</div></div>
+<div class="ov" id="ov2"><div class="mod"><h3>افزودن درس</h3>
+  <input type="text" id="an" placeholder="نام درس (مثلاً ریاضی)" list="common"><datalist id="common"><option value="ریاضی"><option value="علوم"><option value="فیزیک"><option value="شیمی"><option value="زیست‌شناسی"><option value="ادبیات فارسی"><option value="عربی"><option value="قرآن"><option value="زبان انگلیسی"><option value="تاریخ"><option value="جغرافیا"><option value="مطالعات اجتماعی"><option value="دینی"><option value="نگارش و املا"><option value="هندسه"><option value="کامپیوتر"><option value="کارگاه"></datalist>
+  <label class="mt">تاریخ آزمون / موعد (اختیاری؛ اگر ندارد خالی بگذارید)</label><span class="pd" id="ad"></span>
+  <label class="mt">سختی درس</label><select id="adf"><option value="1">1 — آسان</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5 — خیلی سخت</option></select>
+  <label class="mt">تسلط فعلی</label><select id="amf"><option value="1">1 — اصلاً مسلط نیستم</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5 — کاملاً مسلطم</option></select>
+  <div class="mt" id="amsg"></div>
+  <div class="r"><button class="btn pri" id="asv">ذخیره</button><button class="btn" id="asn">ذخیره و درس بعدی</button></div>
+  <button class="btn" id="acl">بستن</button></div></div>
+<div class="ov" id="ov3"><div class="mod" style="width:min(94vw,440px)"><h3>✨ برنامه‌ساز هوشمند</h3>
+  <div class="mt">درس‌های دارای موعد از امروز تا امتحانشان و درس‌های بدون موعد با هدف هفتگی‌شان، بر اساس اولویت و سختی بین روزها پخش می‌شوند.</div>
+  <div class="mt">هر روز چند ساعت می‌توانید درس بخوانید؟ (۰ = استراحت)</div><div class="pdg" id="pdays"></div>
+  <label class="mt">ذخیرهٔ شناور (٪ هر روز خالی بماند): <input type="number" id="pbuf" min="0" max="40" style="width:70px"></label>
+  <label class="mt">طول برنامه برای درس‌های بدون موعد (هفته): <input type="number" id="pwk" min="1" max="12" value="4" style="width:70px"></label>
+  <label class="mt"><input type="checkbox" id="pfr"> هرچه زودتر تمام شود (به‌جای پخش یکنواخت تا روز قبل از امتحان)</label>
+  <label class="mt"><input type="checkbox" id="pclr" checked> پارت‌های خودکار قبلی (تیک‌نخورده) پاک شوند</label>
+  <div class="mt" id="pmsg"></div>
+  <div class="r"><button class="btn pri" id="pgo">ساخت برنامه</button><button class="btn" id="pcl">بستن</button></div></div></div>
 <script>
-const KEY='study8-v1';
+const KEY='private-study-v2';
 const DEF=[["کارآزمون معارف","2026-12-27",3],["نگارش - املا","2026-12-28",2],["کارگاه","2026-12-29",2],["جغرافی","2026-12-30",3],["تاریخ","2026-12-31",3],["فیزیک","2027-01-02",4],["اجتماعی","2027-01-03",3],["زیست‌شناسی","2027-01-05",3],["ریاضی","2027-01-07",4],["کامپیوتر","2027-01-09",2],["ادبیات فارسی و سعدی‌خوانی","2027-01-11",3],["شیمی","2027-01-12",4],["قرآن عربی","2027-01-13",3],["زبان انگلیسی + کارآزمون پویش","2027-01-14",3]];
 const fresh=()=>({parts:[],rest:{},tests:[],note:'',cfg:{red:10,yellow:18,horizon:30,goal:14,buf:10},sort:'date',items:DEF.map((d,i)=>({id:'s'+i,name:d[0],date:d[1],diff:d[2],mast:3,custom:null,done:0}))});
 let S;
@@ -146,38 +193,41 @@ if(!S||!S.items)S=fresh();
 S.parts=S.parts||[];S.rest=S.rest||{};S.cfg.goal=S.cfg.goal||14;S.cfg.buf=S.cfg.buf||10;S.tests=S.tests||[];S.note=S.note||'';S.items.forEach(i=>{i.ok=!!i.ok});
 let wk=0,ORD=[],PERDAY=1;
 let uid=Date.now(), resetArm=false;
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(KEY+'-ts',String(Date.now()))}catch(e){}cloudPush()};
 const fa=(n,d=1)=>Number(n).toLocaleString('fa-IR',{maximumFractionDigits:d});
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const t=new Date();return new Date(t.getFullYear(),t.getMonth(),t.getDate())};
 const parse=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const dfmt=new Intl.DateTimeFormat('fa-IR-u-ca-persian',{weekday:'long',day:'numeric',month:'long'});
 function calc(it){
-  const days=Math.round((parse(it.date)-today())/864e5);
-  const c=S.cfg;
-  const st=(days<0||it.ok)?'past':days<=c.red?'near':days<=c.yellow?'mid':'far';
-  const sug=(it.diff+6-it.mast)/2;
-  const fin=it.custom==null?sug:it.custom;
-  const need=(it.diff+6-it.mast)/2;
-  const urg=5*(1-Math.min(Math.max(days,0),c.horizon)/c.horizon);
-  const score=(days<0||it.ok)?-1:0.5*need+0.5*urg;
-  return {days,st,sug,fin,rem:Math.max(0,fin-it.done),pct:fin?Math.min(1,it.done/fin):0,score};
+  const c=S.cfg,free=!it.date;
+  const days=free?null:Math.round((parse(it.date)-today())/864e5);
+  const st=it.ok?'past':free?'free':days<0?'past':days<=c.red?'near':days<=c.yellow?'mid':'far';
+  const sug=(it.diff+6-it.mast)/2,fin=it.custom==null?sug:it.custom;
+  let done=it.done;
+  if(free){const t=today(),o=(t.getDay()+1)%7,k0=iso(new Date(t.getFullYear(),t.getMonth(),t.getDate()-o)),k6=iso(new Date(t.getFullYear(),t.getMonth(),t.getDate()-o+6));
+    done=S.parts.filter(p=>p.done&&p.sub===it.id&&p.day>=k0&&p.day<=k6).reduce((s,p)=>s+p.h,0)}
+  const urg=free?1.5:5*(1-Math.min(Math.max(days,0),c.horizon)/c.horizon);
+  const score=(it.ok||(days!=null&&days<0))?-1:0.5*sug+0.5*urg;
+  return {days,st,sug,fin,done,rem:Math.max(0,fin-done),pct:fin?Math.min(1,done/fin):0,score,free};
 }
 function render(){
+  if(cleanup())save();
   const info=S.items.map(it=>({it,c:calc(it)}));
   let ord=[...info].sort((a,b)=>b.c.score-a.c.score||a.c.days-b.c.days);
   if(S.manual&&S.order){ord=S.order.map(id=>info.find(x=>x.it.id===id)).filter(Boolean).concat(info.filter(x=>!S.order.includes(x.it.id)));ord.sort((a,b)=>(a.it.ok||a.c.days<0)-(b.it.ok||b.c.days<0))}
   ord.forEach((x,i)=>x.rank=i+1);ORD=ord;
-  const list=S.sort==='prio'?[...info].sort((a,b)=>a.rank-b.rank):[...info].sort((a,b)=>a.it.date<b.it.date?-1:a.it.date>b.it.date?1:0);
-  const up=info.filter(x=>x.c.days>=0&&!x.it.ok);
+  const vis=info.filter(x=>!x.it.ok&&!(x.c.days!=null&&x.c.days<0));
+  const list=S.sort==='prio'?[...vis].sort((a,b)=>a.rank-b.rank):[...vis].sort((a,b)=>{const x=a.it.date||'9999',y=b.it.date||'9999';return x<y?-1:x>y?1:0});
+  const up=info.filter(x=>x.c.days!=null&&x.c.days>=0&&!x.it.ok);
   const remH=up.reduce((s,x)=>s+x.c.rem,0);
   const last=up.length?Math.max(...up.map(x=>x.c.days)):0;
   const perDay=last>0?remH/last:remH;
-  PERDAY=perDay;tbl(ord);week(ord);extras();
+  PERDAY=perDay;tbl(ord);arc(ord);week(ord);extras();
   document.getElementById('stats').innerHTML=
-    `<div class="stat"><b>${fa(up.length,0)}</b><span>آزمون باقی‌مانده</span></div>
+    `<div class="stat"><b>${fa(up.length,0)}</b><span>درس با موعد باقی‌مانده</span></div>
      <div class="stat"><b>${fa(remH)}</b><span>جمع ساعت باقی‌مانده</span></div>
-     <div class="stat"><b>${fa(last,0)}</b><span>روز تا آخرین آزمون</span></div>
+     <div class="stat"><b>${fa(last,0)}</b><span>روز تا آخرین موعد</span></div>
      <div class="stat"><b>${fa(perDay)}</b><span>ساعت مطالعه در هر روز</span></div>`;
   const c=S.cfg;
   document.getElementById('bar').innerHTML=
@@ -187,22 +237,22 @@ function render(){
      <span class="sp"></span>
      <button class="btn pri" data-act="add">+ درس جدید</button>
      <button class="btn" data-act="reset">${resetArm?'مطمئنید؟ دوباره بزنید':'شروع از نو'}</button>`;
-  document.getElementById('grid').innerHTML=list.map(({it,c,rank})=>{
+  document.getElementById('grid').innerHTML=!list.length?EMPTY:list.map(({it,c,rank})=>{
     const dots=(f)=>[1,2,3,4,5].map(n=>`<button class="dot ${it[f]>=n?'on':''}" data-act="set" data-id="${it.id}" data-f="${f}" data-v="${n}">${fa(n,0)}</button>`).join('');
-    const label=it.ok?'تمام شد ✓':c.days<0?'برگزار شد':c.days===0?'امروز':c.days===1?'فردا':fa(c.days,0)+' روز مانده';
+    const label=it.ok?'تمام شد ✓':c.days==null?'بدون موعد':c.days<0?'برگزار شد':c.days===0?'امروز':c.days===1?'فردا':fa(c.days,0)+' روز مانده';
     return `<div class="card st-${c.st}" data-id="${it.id}">
       <div class="top"><div class="rank" title="اولویت مطالعه">${(c.days<0||it.ok)?'✓':fa(rank,0)}</div>
         <input class="name" type="text" data-id="${it.id}" data-f="name" value="${esc(it.name)}">
         <button class="x" data-act="ok" data-id="${it.id}" title="تیک: تمام شد">${it.ok?'↩':'☑'}</button><button class="x" data-act="del" data-id="${it.id}" title="حذف">✕</button></div>
-      <div class="meta"><span class="d">${dfmt.format(parse(it.date))}</span><span class="chip">${label}</span></div>
-      <div class="row"><span>تاریخ آزمون</span><input type="date" data-id="${it.id}" data-f="date" value="${it.date}"></div>
+      <div class="meta"><span class="d">${(it.date?dfmt.format(parse(it.date)):'بدون موعد')}</span><span class="chip">${label}</span></div>
+      <div class="row"><span>موعد / آزمون (اختیاری)</span>${pdHTML(it.id,it.date)}</div>
       <div class="row"><span>سختی درس</span><div class="dots">${dots('diff')}</div></div>
       <div class="row"><span>تسلط فعلی</span><div class="dots">${dots('mast')}</div></div>
       <div class="hrs">
-        <div class="box">ساعت پیشنهادی<b>${fa(c.sug)}</b></div>
-        <div class="box">ساعت دلخواه<input type="number" min="0" step="0.5" placeholder="${fa(c.sug)}" data-id="${it.id}" data-f="custom" value="${it.custom==null?'':it.custom}"></div>
+        <div class="box">${c.free?'هدف هفتگی پیشنهادی':'ساعت پیشنهادی'}<b>${fa(c.sug)}</b></div>
+        <div class="box">${c.free?'هدف هفتگی دلخواه':'ساعت دلخواه'}<input type="number" min="0" step="0.5" placeholder="${fa(c.sug)}" data-id="${it.id}" data-f="custom" value="${it.custom==null?'':it.custom}"></div>
       </div>
-      <div class="box">ساعت مطالعه‌شده<div class="stepper"><button data-act="step" data-id="${it.id}" data-v="-0.5">−</button><b>${fa(it.done)}</b><button data-act="step" data-id="${it.id}" data-v="0.5">+</button><span style="margin-inline-start:auto">از ${fa(c.fin)} ساعت</span></div></div>
+      ${c.free?`<div class="box">این هفته: <b>${fa(c.done)}</b> از ${fa(c.fin)} ساعت<br><small>با تیک‌زدن پارت‌های برنامهٔ هفتگی پر می‌شود</small></div>`:`<div class="box">ساعت مطالعه‌شده<div class="stepper"><button data-act="step" data-id="${it.id}" data-v="-0.5">−</button><b>${fa(it.done)}</b><button data-act="step" data-id="${it.id}" data-v="0.5">+</button><span style="margin-inline-start:auto">از ${fa(c.fin)} ساعت</span></div></div>`}
       <div class="prog"><i style="width:${Math.round(c.pct*100)}%"></i></div>
       <div class="foot"><span>پیشرفت ${fa(Math.round(c.pct*100),0)}٪</span><span>${fa(c.rem)} ساعت باقی‌مانده</span></div>
     </div>`;}).join('');
@@ -223,15 +273,16 @@ document.addEventListener('click',e=>{
   else if(a==='partok'){const p=S.parts.find(x=>x.id===b.dataset.id);p.done=!p.done;const s=find(p.sub);if(s)s.done=Math.max(0,s.done+(p.done?p.h:-p.h))}
   else if(a==='rest')S.rest[b.dataset.day]=!S.rest[b.dataset.day];
   else if(a==='plan')autoplan();
+  else if(a==='nodate')it.date='';
+  else if(a==='smart'){openPlan();return}
   else if(a==='buf')S.cfg.buf=+b.dataset.v;
   else if(a==='addtest'){const v=document.getElementById('tv').value,s=document.getElementById('ts').value;if(v===''||!s)return;S.tests.push({id:'t'+(uid++),sub:s,score:Math.min(100,Math.max(0,+v)),date:iso(today())})}
   else if(a==='deltest')S.tests=S.tests.filter(x=>x.id!==b.dataset.id);
   else if(a==='sort')S.sort=b.dataset.v;
   else if(a==='set')it[b.dataset.f]=+b.dataset.v;
   else if(a==='step')it.done=Math.max(0,Math.round((it.done+ +b.dataset.v)*2)/2);
-  else if(a==='del')S.items=S.items.filter(i=>i.id!==b.dataset.id);
-  else if(a==='add'){const d=new Date(today().getTime()+7*864e5);const p=n=>String(n).padStart(2,'0');
-    S.items.push({id:'n'+(uid++),name:'درس جدید',date:`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`,diff:3,mast:3,custom:null,done:0});}
+  else if(a==='del'){S.items=S.items.filter(i=>i.id!==b.dataset.id);S.parts=S.parts.filter(p=>p.sub!==b.dataset.id)}
+  else if(a==='add'){openAdd();return}
   else if(a==='reset'){if(!resetArm){resetArm=true;render();setTimeout(()=>{resetArm=false;render()},4000);return}S=fresh();resetArm=false}
   save();render();
 });
@@ -241,8 +292,9 @@ document.addEventListener('change',e=>{
   else if(t.dataset.p){const p=S.parts.find(x=>x.id===t.dataset.id);if(t.dataset.p==='h')p.h=Math.max(0.5,+t.value||1);else p.sub=t.value}
   else if(t.dataset.f){const it=find(t.dataset.id);const f=t.dataset.f;
     if(f==='custom')it.custom=t.value===''?null:Math.max(0,+t.value);
-    else if(f==='date'){if(t.value)it.date=t.value}
+    else if(f==='date'){it.date=t.value}
     else it[f]=t.value||'درس';}
+  else if(t.classList.contains('pds')){const g=t.closest('.pd');if(!g.dataset.id)return;const v=readPd(g);if(v===null)return;find(g.dataset.id).date=v}
   else return;
   save();render();
 });
@@ -250,15 +302,15 @@ const p2=n=>String(n).padStart(2,'0');
 const iso=d=>`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;
 function wstart(){const t=today();return new Date(t.getFullYear(),t.getMonth(),t.getDate()-(t.getDay()+1)%7+wk*7)}
 function tbl(ord){
-  const rows=ord.map(({it,c,rank})=>{const dn=it.ok||c.days<0;
-    const lb=it.ok?'تمام شد':c.days<0?'برگزار شد':c.days===0?'امروز':fa(c.days,0)+' روز';
+  const rows=ord.filter(x=>!(x.c.days!=null&&x.c.days<0)).map(({it,c,rank})=>{const dn=it.ok||c.days<0;
+    const lb=it.ok?'تمام شد':c.days==null?'بدون موعد':c.days<0?'برگزار شد':c.days===0?'امروز':fa(c.days,0)+' روز';
     return `<tr class="st-${c.st} ${dn?'dn':''}"><td><input type="checkbox" class="ck" data-act="ok" data-id="${it.id}" ${it.ok?'checked':''}></td>
       <td><span class="rk">${dn?'✓':fa(rank,0)}</span></td><td class="nm"><b>${esc(it.name)}</b></td>
-      <td>${dfmt.format(parse(it.date))}</td><td><span class="pill">${lb}</span></td>
+      <td>${(it.date?dfmt.format(parse(it.date)):'بدون موعد')}</td><td><span class="pill">${lb}</span></td>
       <td>${fa(c.rem)} ساعت</td><td>${fa(Math.round(c.pct*100),0)}٪</td>
       <td class="mv"><button data-act="mv" data-id="${it.id}" data-v="-1" title="بالاتر">▲</button> <button data-act="mv" data-id="${it.id}" data-v="1" title="پایین‌تر">▼</button></td></tr>`}).join('');
   document.getElementById('tbl').innerHTML=`<div class="tbh"><span>درس تمام‌شده را تیک بزنید؛ با ▲▼ اولویت را خودتان تغییر دهید.</span>${S.manual?'<button class="btn" data-act="auto">↺ برگشت به اولویت خودکار</button>':'<span>اولویت: خودکار</span>'}</div>
-    <table class="tb"><thead><tr><th>تمام شد</th><th>اولویت</th><th>درس</th><th>تاریخ آزمون</th><th>زمان</th><th>ساعت باقی‌مانده</th><th>پیشرفت</th><th>جابه‌جایی</th></tr></thead><tbody>${rows}</tbody></table>`;
+    <table class="tb"><thead><tr><th>تمام شد</th><th>اولویت</th><th>درس</th><th>موعد / آزمون</th><th>زمان</th><th>ساعت باقی‌مانده</th><th>پیشرفت</th><th>جابه‌جایی</th></tr></thead><tbody>${rows||'<tr><td colspan="8" class="mt" style="text-align:center">هنوز درسی اضافه نشده.</td></tr>'}</tbody></table>`;
 }
 function week(ord){
   const st=wstart(),t=today();
@@ -275,7 +327,7 @@ function week(ord){
     const ex=S.items.filter(i=>i.date===k).map(i=>`<div class="exm">📝 امتحان ${esc(i.name)}</div>`).join('');
     const body=S.rest[k]?'<div class="rest">😴 روز استراحت</div>':ps.map(p=>`<div class="part ${p.done?'pd':''}"><div class="pr"><input type="checkbox" class="ck" data-act="partok" data-id="${p.id}" ${p.done?'checked':''}><select data-p="sub" data-id="${p.id}" ${p.done?'disabled':''}>${opts(p.sub)}</select><button class="x" data-act="delpart" data-id="${p.id}">✕</button></div><div class="pr"><input type="number" min="0.5" step="0.5" value="${p.h}" data-p="h" data-id="${p.id}" ${p.done?'disabled':''}><span>ساعت</span></div></div>`).join('')+`<button class="add" data-act="addpart" data-day="${k}">+ افزودن پارت</button>`;
     return `<div class="day ${d.getTime()===t.getTime()?'td':''}"><div class="dh"><span>${wf.format(d)} ${nf.format(d)}</span><small>${fa(tot)} ساعت</small></div>${ex}${body}<button class="add" style="border-style:solid" data-act="rest" data-day="${k}">${S.rest[k]?'برگرداندن به روز مطالعه':'☾ استراحت'}</button></div>`}).join('');
-  document.getElementById('week').innerHTML=`<div class="wkhead"><button class="btn" data-act="wk" data-v="-1">›</button><b>${rf.format(ds[0])} تا ${rf.format(ds[6])} ${yf.format(ds[6])}</b><button class="btn" data-act="wk" data-v="1">‹</button><button class="btn" data-act="wknow">این هفته</button><span class="sp"></span><button class="btn pri" data-act="plan">✨ پیشنهاد خودکار</button></div>
+  document.getElementById('week').innerHTML=`<div class="wkhead"><button class="btn" data-act="wk" data-v="-1">›</button><b>${rf.format(ds[0])} تا ${rf.format(ds[6])} ${yf.format(ds[6])}</b><button class="btn" data-act="wk" data-v="1">‹</button><button class="btn" data-act="wknow">این هفته</button><span class="sp"></span><button class="btn pri" data-act="smart">✨ برنامه‌ساز هوشمند</button></div>
     <div class="ev"><div class="evb">ارزیابی هفته<br><b>${fa(done)}</b> از <label>هدف <input type="number" min="0" style="width:64px" data-cfg="goal" value="${goal}"></label> ساعت<div class="prog" style="margin-top:8px"><i style="width:${Math.min(100,goal?done/goal*100:0)}%;background:var(--grn)"></i></div><small style="color:var(--muted)">برنامه‌ریزی‌شده: ${fa(planned)} ساعت</small></div><div class="evb">تعادل درس‌ها (ساعت این هفته)${bal}</div></div>
     <div style="overflow-x:auto"><div class="wk">${cols}</div></div>`;
 }
@@ -318,6 +370,144 @@ function extras(){
   const n=document.getElementById('note');if(document.activeElement!==n)n.value=S.note||'';
 }
 document.getElementById('note').addEventListener('input',e=>{S.note=e.target.value;save()});
+
+/* ===== حساب ابری (Supabase) ===== */
+const CFG=window.PLANNER_CONFIG||{};
+let sb=null,user=null,pushT=null;
+if(window.supabase&&CFG.SUPABASE_URL&&CFG.SUPABASE_ANON_KEY&&!/YOUR_/.test(CFG.SUPABASE_URL+CFG.SUPABASE_ANON_KEY)){sb=window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY)}
+const $=id=>document.getElementById(id);
+const setMsg=m=>{$('accmsg').textContent=m;if(user)$('accst').textContent=m};
+function normS(){S.parts=S.parts||[];S.rest=S.rest||{};S.cfg=S.cfg||{red:10,yellow:18,horizon:30};S.cfg.goal=S.cfg.goal||14;S.cfg.buf=S.cfg.buf||10;S.tests=S.tests||[];S.note=S.note||'';S.items=S.items||[];S.items.forEach(i=>{i.ok=!!i.ok})}
+function accUI(){
+  $('accform').style.display=user?'none':'block';$('accon').style.display=user?'flex':'none';
+  $('accinfo').textContent=!sb?'حساب ابری هنوز تنظیم نشده است (فایل config.js را پر کنید). برنامه بدون آن هم روی همین دستگاه کار می‌کند.':user?('وارد شده‌اید: '+user.email):'با ساخت حساب، اطلاعات شما بین دستگاه‌ها همگام می‌شود.';
+  $('accst').textContent=user?'☁ متصل: '+user.email:'ذخیره فقط روی همین دستگاه';
+}
+function cloudPush(){if(!sb||!user)return;clearTimeout(pushT);pushT=setTimeout(doPush,1500)}
+async function doPush(){
+  const ts=+localStorage.getItem(KEY+'-ts')||Date.now();
+  const {error}=await sb.from('planner_data').upsert({user_id:user.id,data:S,updated_at:new Date(ts).toISOString()});
+  setMsg(error?'خطا در همگام‌سازی: '+error.message:'همگام شد ✓ '+new Date().toLocaleTimeString('fa-IR'));
+}
+async function pull(){
+  const {data,error}=await sb.from('planner_data').select('data,updated_at').eq('user_id',user.id).maybeSingle();
+  if(error){setMsg('خطا: '+error.message);return}
+  const lts=+localStorage.getItem(KEY+'-ts')||0;
+  if(data&&new Date(data.updated_at).getTime()>lts){
+    S=data.data;normS();
+    try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(KEY+'-ts',String(new Date(data.updated_at).getTime()))}catch(e){}
+    render();setMsg('اطلاعات از حساب بارگذاری شد ✓');
+  }else await doPush();
+}
+const need=()=>{if(!sb){setMsg('ابتدا config.js را تنظیم کنید.');return false}return true};
+const cred=()=>({email:$('em').value.trim(),password:$('pw').value});
+$('accbtn').onclick=()=>{accUI();$('ov').classList.add('on')};
+$('bclose').onclick=()=>$('ov').classList.remove('on');
+$('bin').onclick=async()=>{if(!need())return;const {error}=await sb.auth.signInWithPassword(cred());setMsg(error?'ورود ناموفق: '+error.message:'')};
+$('bup').onclick=async()=>{if(!need())return;const c=cred();if(c.password.length<8){setMsg('رمز عبور باید حداقل ۸ کاراکتر باشد.');return}
+  const {data,error}=await sb.auth.signUp(c);if(error){setMsg('خطا: '+error.message);return}
+  setMsg(data.session?'حساب ساخته شد ✓':'ایمیل تأیید ارسال شد؛ بعد از تأیید، وارد شوید.')};
+$('bfg').onclick=async()=>{if(!need())return;const e=$('em').value.trim();if(!e){setMsg('ایمیل را وارد کنید.');return}
+  const {error}=await sb.auth.resetPasswordForEmail(e,{redirectTo:location.href.split('#')[0]});setMsg(error?'خطا: '+error.message:'لینک بازیابی به ایمیل شما ارسال شد.')};
+$('bpw').onclick=async()=>{const p=$('pw2').value;if(p.length<8){setMsg('رمز عبور باید حداقل ۸ کاراکتر باشد.');return}
+  const {error}=await sb.auth.updateUser({password:p});if(!error){$('accnew').style.display='none';setMsg('رمز عبور تغییر کرد ✓')}else setMsg('خطا: '+error.message)};
+$('bsync').onclick=()=>{if(user)pull()};
+$('bout').onclick=async()=>{await sb.auth.signOut();setMsg('خارج شدید. اطلاعات روی همین دستگاه باقی می‌ماند.')};
+if(sb)sb.auth.onAuthStateChange((ev,session)=>{
+  user=session?session.user:null;accUI();
+  if(ev==='PASSWORD_RECOVERY'){$('ov').classList.add('on');$('accform').style.display='none';$('accnew').style.display='block'}
+  else if(user&&(ev==='INITIAL_SESSION'||ev==='SIGNED_IN'))setTimeout(pull,0);
+});
+accUI();
+
+/* ===== افزودن درس و برنامه‌ساز هوشمند ===== */
+const JM=['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
+const faN=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
+function jparts(d){const o={};new Intl.DateTimeFormat('en-US-u-ca-persian-nu-latn',{year:'numeric',month:'numeric',day:'numeric'}).formatToParts(d).forEach(p=>{if(p.type==='year'||p.type==='month'||p.type==='day')o[p.type]=parseInt(p.value)});return {y:o.year,m:o.month,d:o.day}}
+function j2g(y,m,d){const cum=[0,31,62,93,124,155,186,216,246,276,306,336];let c=new Date(y+621,2,21+cum[m-1]+d-1);
+  for(let i=0;i<8;i++){const p=jparts(c),df=(p.y-y)*372+(p.m-m)*31+(p.d-d);if(!df)return c;c=new Date(c.getFullYear(),c.getMonth(),c.getDate()-Math.sign(df))}return null}
+function pdSel(v){const j=v?jparts(parse(v)):null,cy=jparts(today()).y;
+  const op=(arr,sel)=>arr.map(([a,b])=>`<option value="${a}" ${String(a)===String(sel)?'selected':''}>${b}</option>`).join('');
+  const ys=[cy-1,cy,cy+1,cy+2];if(j&&!ys.includes(j.y))ys.push(j.y);
+  return `<select class="pds" data-k="d">${op([['','روز'],...Array.from({length:31},(_,i)=>[i+1,faN(i+1)])],j&&j.d)}</select><select class="pds" data-k="m">${op([['','ماه'],...JM.map((n,i)=>[i+1,n])],j&&j.m)}</select><select class="pds" data-k="y">${op([['','سال'],...ys.sort().map(y=>[y,faN(y)])],j&&j.y)}</select>`}
+const pdHTML=(id,v)=>`<span class="pd" data-id="${id}">${pdSel(v)}</span>`;
+function readPd(el){const v=[...el.querySelectorAll('select')].map(x=>x.value);
+  if(v.every(x=>x===''))return '';if(v.some(x=>x===''))return null;
+  let [d,m,y]=v.map(Number),g=null;do{g=j2g(y,m,d);d--}while(!g&&d>=28);return g?iso(g):null}
+function cleanup(){const k=iso(today());const n=S.parts.length;S.parts=S.parts.filter(p=>p.done||p.day>=k);let ch=n!==S.parts.length;
+  Object.keys(S.rest).forEach(d=>{if(d<k){delete S.rest[d];ch=true}});return ch}
+let arcOpen=false;
+document.addEventListener('toggle',e=>{if(e.target.id==='arcd')arcOpen=e.target.open},true);
+function arc(ord){
+  const a=ord.filter(x=>x.it.ok||(x.c.days!=null&&x.c.days<0));
+  document.getElementById('arc').innerHTML=!a.length?'':`<details class="panel" id="arcd" style="margin-top:10px" ${arcOpen?'open':''}><summary style="cursor:pointer;font-weight:700">🗄️ پایان‌یافته‌ها (${faN(a.length)})</summary>`+a.map(({it,c})=>`<div class="pr" style="padding:6px 0;border-bottom:1px solid var(--line)"><span style="flex:1;unicode-bidi:plaintext">${esc(it.name)}</span><span class="mt">${it.ok?'تمام شد':'آزمون برگزار شد'}</span>${it.ok?`<button class="btn" data-act="ok" data-id="${it.id}">↩ بازگردانی</button>`:`<button class="btn" data-act="nodate" data-id="${it.id}">ادامه بدون موعد</button>`}<button class="x" data-act="del" data-id="${it.id}" title="حذف">✕</button></div>`).join('')+`</details>`}
+const EMPTY=`<div class="panel" style="grid-column:1/-1;text-align:center;padding:30px"><div style="font-size:40px">📚</div><b>هنوز درسی اضافه نکرده‌اید</b><p class="mt">درس‌هایتان را اضافه کنید — تاریخ آزمون اختیاری است؛ درس‌های بدون موعد با هدف هفتگی برنامه‌ریزی می‌شوند. بعد با «برنامه‌ساز هوشمند» برنامهٔ هفتگی خودکار بسازید.</p><button class="btn pri" data-act="add">+ افزودن اولین درس</button></div>`;
+const DN=['شنبه', 'یکشنبه', 'دوشنبه', 'سه\u200cشنبه', 'چهارشنبه', 'پنج\u200cشنبه', 'جمعه'];
+function openAdd(){$('amsg').textContent='';$('ad').innerHTML=pdSel('');$('ov2').classList.add('on');setTimeout(()=>$('an').focus(),50)}
+function addSubject(cont){
+  const name=$('an').value.trim(),date=readPd($('ad'));
+  if(!name){$('amsg').textContent='نام درس را وارد کنید.';return}
+  if(date===null){$('amsg').textContent='تاریخ را کامل (روز، ماه، سال) انتخاب کنید یا خالی بگذارید.';return}
+  S.items.push({id:'n'+(uid++),name,date,diff:+$('adf').value,mast:+$('amf').value,custom:null,done:0,ok:false});
+  save();render();
+  if(cont){$('an').value='';$('amsg').textContent='✓ «'+name+'» اضافه شد؛ درس بعدی را وارد کنید.';$('an').focus()}else $('ov2').classList.remove('on');
+}
+function openPlan(){
+  const v=(S.cfg.plan&&S.cfg.plan.hrs)||[2,2,2,2,2,3,2];
+  $('pdays').innerHTML=DN.map((n,i)=>{const g=(i+6)%7;return `<label>${n}<input type="number" min="0" max="16" step="0.5" id="ph${g}" value="${v[g]}"></label>`}).join('');
+  $('pbuf').value=S.cfg.buf;$('pwk').value=(S.cfg.plan&&S.cfg.plan.wks)||4;$('pmsg').textContent='';$('ov3').classList.add('on');
+}
+function smartPlan(hrs,buf,clear,wks,front){
+  const t=today();
+  if(clear)S.parts=S.parts.filter(p=>!p.auto||p.done);
+  const act=S.items.filter(i=>!i.ok).map(i=>({it:i,c:calc(i)})).filter(x=>x.c.free||x.c.days>=1);
+  if(!act.length)return 'درسی برای برنامه‌ریزی نیست؛ اول درس اضافه کنید.';
+  const wkey=d=>iso(new Date(d.getFullYear(),d.getMonth(),d.getDate()-(d.getDay()+1)%7));
+  const sched=(id,f)=>S.parts.filter(p=>p.sub===id&&f(p)).reduce((s,p)=>s+p.h,0);
+  const need={},ex={},nw={};
+  act.forEach(x=>{if(!x.c.free){const id=x.it.id;need[id]=Math.max(0,x.c.rem-sched(id,p=>!p.done));ex[id]=parse(x.it.date)}});
+  const dated=act.filter(x=>!x.c.free);
+  let H=dated.length?Math.max(...dated.map(x=>x.c.days)):0;
+  if(act.some(x=>x.c.free)){const e=new Date(t.getFullYear(),t.getMonth(),t.getDate()-(t.getDay()+1)%7+wks*7-1);H=Math.max(H,Math.round((e-t)/864e5)+1)}
+  const wneed=(x,k)=>{const key=x.it.id+'|'+k;if(!(key in nw))nw[key]=Math.max(0,x.c.fin-sched(x.it.id,p=>wkey(parse(p.day))===k));return key};
+  let made=0,tot=0,prev=new Set();
+  for(let i=0;i<H;i++){
+    const d=new Date(t.getFullYear(),t.getMonth(),t.getDate()+i),k=iso(d);
+    if(S.rest[k]){prev=new Set();continue}
+    let cap=hrs[d.getDay()]*(1-buf/100)-S.parts.filter(p=>p.day===k).reduce((s,p)=>s+p.h,0);
+    const cnt={},wkd=wkey(d),dleft=7-(d.getDay()+1)%7;let g=0;
+    while(cap>=0.5&&g++<40){
+      let best=null,bs=0,bkey=null,bdl=1;
+      act.forEach(x=>{const id=x.it.id;if((cnt[id]||0)>=2)return;
+        let n,dl,key=null;
+        if(x.c.free){key=wneed(x,wkd);n=nw[key];dl=dleft}else{n=need[id];dl=Math.round((ex[id]-d)/864e5);if(dl<1)return}
+        if(n<0.05)return;
+        if(!front&&n/dl<0.4&&dl>1)return;
+        let sc=n/dl*(1+0.15*x.it.diff);if(cnt[id])sc*=0.5;else if(prev.has(id))sc*=0.9;
+        if(sc>bs){bs=sc;best=x;bkey=key;bdl=dl}});
+      if(!best)break;
+      const id=best.it.id,n=bkey?nw[bkey]:need[id];let h=front?Math.min(1,n,cap):Math.min(1,n,cap,Math.max(0.5,Math.round(n/bdl*2)/2));h=Math.max(0.5,Math.round(h*2)/2);
+      S.parts.push({id:'p'+(uid++),day:k,sub:id,h,done:false,auto:true});
+      if(bkey)nw[bkey]-=h;else need[id]-=h;cap-=h;cnt[id]=(cnt[id]||0)+1;made++;tot+=h;
+    }
+    prev=new Set(Object.keys(cnt));
+  }
+  const left=[...Object.values(need),...Object.values(nw)].reduce((s,v)=>s+Math.max(0,v),0);
+  return `✅ ${fa(made,0)} پارت (${fa(tot)} ساعت) ساخته شد.`+(left>0.5?` ⚠️ حدود ${fa(left)} ساعت جا نشد؛ ساعت روزانه را بیشتر یا ذخیرهٔ شناور را کمتر کنید.`:' همهٔ ساعت‌ها جا شد.');
+}
+$('ad').innerHTML=pdSel('');
+$('asv').onclick=()=>addSubject(false);$('asn').onclick=()=>addSubject(true);$('acl').onclick=()=>$('ov2').classList.remove('on');
+$('pcl').onclick=()=>$('ov3').classList.remove('on');
+$('pgo').onclick=()=>{
+  const hrs=[0,1,2,3,4,5,6].map(g=>Math.max(0,+$('ph'+g).value||0)),buf=Math.min(40,Math.max(0,+$('pbuf').value||0));
+  const wks=Math.min(12,Math.max(1,+$('pwk').value||4));S.cfg.buf=buf;S.cfg.plan={hrs,wks};wk=0;
+  const bak=JSON.stringify(S.parts),fr=$('pfr').checked;let m=smartPlan(hrs,buf,$('pclr').checked,wks,fr);
+  if(!fr&&m.includes('⚠️')){S.parts=JSON.parse(bak);const m2=smartPlan(hrs,buf,$('pclr').checked,wks,true);m=m2.includes('⚠️')?m2:'برای جا شدن همهٔ ساعت‌ها، برنامه فشرده‌تر چیده شد. '+m2}
+  save();render();$('pmsg').textContent=m;
+};
+let lastDay=iso(today());
+function tick(){const k=iso(today());if(k!==lastDay){lastDay=k;wk=0;render()}}
+setInterval(tick,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});window.addEventListener('focus',tick);
 render();
 </script>
 </body>
